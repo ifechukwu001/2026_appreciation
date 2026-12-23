@@ -4,7 +4,7 @@ import { X } from '@lucide/vue'
 const props = withDefaults(defineProps<{
   title: string
   description?: string
-  size?: 'md' | 'lg'
+  size?: 'md' | 'lg' | 'xl'
 }>(), {
   description: '',
   size: 'md',
@@ -124,6 +124,10 @@ onBeforeUnmount(() => {
   width: min(38rem, calc(100vw - 2rem));
 }
 
+.app-modal--xl {
+  width: min(72rem, calc(100vw - 2rem));
+}
+
 .app-modal::backdrop {
   background: rgb(4 3 6 / 78%);
 }
@@ -204,6 +208,25 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: 0.65rem;
   padding: 0 1.4rem 1.35rem;
+}
+
+.app-modal--xl .app-modal-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-modal--xl .app-modal-head {
+  flex: 0 0 auto;
+  padding-bottom: 1rem;
+}
+
+.app-modal--xl .app-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @keyframes modal-in {

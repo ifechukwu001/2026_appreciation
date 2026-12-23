@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CircleAlert,
+  Eye,
   Image as ImageIcon,
   KeyRound,
   LoaderCircle,
@@ -20,11 +21,12 @@ import {
   recipientCreateSchema,
   recipientUpdateSchema,
 } from '#shared/schemas'
-import type { AdminRecipient, AdminRecipientMutationPayload } from '#shared/types'
+import type { AdminRecipient, AdminRecipientMutationPayload, LetterPreview } from '#shared/types'
 import {
   assessAccessCodeStrength,
   isValidAccessCode,
 } from '#shared/utils/access-code'
+import { normalizeLetterPreview } from '#shared/utils/letter-preview'
 import ToggleSwitch from '~/components/admin/ToggleSwitch.vue'
 import { toApiRequestError } from '~/utils/api'
 import { formatCount } from '~/utils/format'
@@ -39,6 +41,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   saved: [payload: AdminRecipientMutationPayload]
+  preview: [letter: LetterPreview]
 }>()
 
 const { request } = useApi()
@@ -149,6 +152,15 @@ function onCodeModeChange() {
 
 function clearFormError() {
   formError.value = ''
+}
+
+function openPreview() {
+  emit('preview', normalizeLetterPreview({
+    name: name.value,
+    dedication: dedication.value,
+    imageUrl: imageUrl.value,
+    message: message.value,
+  }))
 }
 
 function validateManualCode(): boolean {
@@ -596,6 +608,10 @@ onBeforeUnmount(() => {
           {{ isEdit ? 'Changes take effect the moment you save.' : 'You can change any of this later.' }}
         </p>
         <div class="form-actions-buttons">
+          <button type="button" class="btn btn-secondary preview-btn" :disabled="saving" @click="openPreview">
+            <Eye :size="16" :stroke-width="1.8" aria-hidden="true" />
+            <span>Preview letter</span>
+          </button>
           <NuxtLink v-if="cancelTo" :to="cancelTo" class="btn btn-secondary">
             Cancel
           </NuxtLink>
@@ -1020,7 +1036,7 @@ onBeforeUnmount(() => {
 }
 
 .form-actions-buttons .btn {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .spin {

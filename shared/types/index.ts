@@ -63,6 +63,13 @@ export interface AppreciationMessagePayload {
   }
 }
 
+export interface LetterPreview {
+  name: string
+  dedication: string | null
+  imageUrl: string | null
+  message: string
+}
+
 export interface RecipientReplyHistoryItem {
   id: string
   message: string

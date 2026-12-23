@@ -14,10 +14,12 @@ import {
 import type {
   AdminRecipientDetail,
   AdminRecipientMutationPayload,
+  LetterPreview,
   ReplyStatus,
 } from '#shared/types'
 import AppModal from '~/components/AppModal.vue'
 import RecipientForm from '~/components/admin/RecipientForm.vue'
+import RecipientPreviewDialog from '~/components/admin/RecipientPreviewDialog.vue'
 import CodeRevealDialog from '~/components/admin/CodeRevealDialog.vue'
 import { toApiRequestError } from '~/utils/api'
 import { formatAdminDate, formatAdminDateTime, pluralize } from '~/utils/format'
@@ -50,6 +52,8 @@ const successMessage = ref('')
 
 const issuedAccessCode = ref('')
 const codeDialogOpen = ref(false)
+const previewOpen = ref(false)
+const previewLetter = ref<LetterPreview | null>(null)
 
 const deleteOpen = ref(false)
 const deleting = ref(false)
@@ -99,6 +103,11 @@ function onSaved(payload: AdminRecipientMutationPayload) {
     issuedAccessCode.value = payload.issuedAccessCode
     codeDialogOpen.value = true
   }
+}
+
+function openPreview(letter: LetterPreview) {
+  previewLetter.value = letter
+  previewOpen.value = true
 }
 
 function onCodeDialogOpen(value: boolean) {
@@ -237,6 +246,7 @@ onMounted(loadRecipient)
           <RecipientForm
             mode="edit"
             :recipient="recipient"
+            @preview="openPreview"
             @saved="onSaved"
           />
         </div>
@@ -356,6 +366,11 @@ onMounted(loadRecipient)
           </button>
         </template>
       </AppModal>
+
+      <RecipientPreviewDialog
+        v-model:open="previewOpen"
+        :letter="previewLetter"
+      />
 
       <CodeRevealDialog
         v-if="issuedAccessCode"

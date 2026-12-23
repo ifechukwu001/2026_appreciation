@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue'
-import type { AdminRecipientMutationPayload } from '#shared/types'
+import type { AdminRecipientMutationPayload, LetterPreview } from '#shared/types'
 import RecipientForm from '~/components/admin/RecipientForm.vue'
+import RecipientPreviewDialog from '~/components/admin/RecipientPreviewDialog.vue'
 import CodeRevealDialog from '~/components/admin/CodeRevealDialog.vue'
 
 definePageMeta({
@@ -15,6 +16,13 @@ useHead({
 
 const lastSaved = ref<AdminRecipientMutationPayload | null>(null)
 const codeDialogOpen = ref(false)
+const previewOpen = ref(false)
+const previewLetter = ref<LetterPreview | null>(null)
+
+function openPreview(letter: LetterPreview) {
+  previewLetter.value = letter
+  previewOpen.value = true
+}
 
 async function onSaved(payload: AdminRecipientMutationPayload) {
   lastSaved.value = payload
@@ -55,7 +63,13 @@ async function onCodeDialogOpen(value: boolean) {
     <RecipientForm
       mode="create"
       cancel-to="/admin/recipients"
+      @preview="openPreview"
       @saved="onSaved"
+    />
+
+    <RecipientPreviewDialog
+      v-model:open="previewOpen"
+      :letter="previewLetter"
     />
 
     <CodeRevealDialog
