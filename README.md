@@ -276,9 +276,9 @@ shared/
   schemas.ts                   Zod schemas used by API, forms and scripts
   types/index.ts               shared DTO and payload types
   utils/                       access-code, initials, reply-status, dates, popover placement
-public/                        Static files served as-is (favicon, robots.txt)
+public/                        Static files served as-is (favicon, robots.txt, og-image.png)
 modules/                       Local Nuxt modules (libsql-native output copy)
-scripts/                       migrate, create-admin, production start
+scripts/                       migrate, create-admin, production start, og-card.html
 tests/                         unit + built-server e2e tests
 nuxt.config.ts                 Nuxt/Nitro configuration (no Vercel output overrides)
 ```
@@ -291,6 +291,7 @@ nuxt.config.ts                 Nuxt/Nitro configuration (no Vercel output overri
 - The landing bubble field is a fixed, full-viewport layer behind the scrolling page content. Passive text lets pointer events pass through so featured bubbles stay hoverable and clickable, while links, buttons and form fields re-enable pointer events above it. The opening hero is sized to one laptop viewport (`100svh` from 1024px) so the access-code card remains in view. Featured previews are teleported to `body` and positioned with viewport clamping.
 - The recipient letter is a single flat aubergine sheet on ink with a fine gold top rule. Recipient messages and replies are never truncated; they use `pre-wrap` and wrap long words. Optional photographs sit in a rectangular 4:5 print that falls back to an initials monogram. The footer signs off with “With gratitude, always.”, **Ifechukwu Ogidi**, and 2026.
 - The admin studio uses the same ledger-like restraint: hairline-separated tables and reply rows, flat bordered panels, a three-column statistics ledger and no dark-mode neon effects.
+- WhatsApp and other social link previews use `public/og-image.png` (1200×630 PNG, under WhatsApp's 600 KB limit) rendered from `scripts/og-card.html`. The landing page emits absolute Open Graph, Twitter and image metadata from the current request origin; private letter and admin pages do not emit social preview tags. Regenerate `og-image.png` if the card copy in `scripts/og-card.html` changes.
 
 ## Deliberate scope and limitations
 

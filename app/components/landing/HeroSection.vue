@@ -29,7 +29,7 @@ import AccessCodeForm from './AccessCodeForm.vue'
         <div class="hero-copy">
           <div class="hero-intro hero-reveal hero-reveal--intro">
             <p>This year came with its own stories, lessons, challenges and beautiful moments. You were part of my journey.</p>
-            <p>I wanted to appreciate you with something personal, not generic.</p>
+            <p>I wanted to appreciate you with something personal</p>
             <p class="hero-invite">
               <span>I have something special for you.</span>
               Enter your access code below to uncover it.

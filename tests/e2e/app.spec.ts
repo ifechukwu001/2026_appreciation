@@ -487,6 +487,56 @@ describe('recipient management and access codes', () => {
 })
 
 describe('recipient appreciation experience', () => {
+  it('publishes WhatsApp and Open Graph metadata for the landing page only', async () => {
+    const origin = testUrl('/')
+    const expectedImage = new URL('/og-image.png', origin).toString()
+    const landing = await fetch(origin)
+    expect(landing.status).toBe(200)
+    const html = await landing.text()
+
+    const headEnd = html.indexOf('</head>')
+    expect(headEnd).toBeGreaterThan(0)
+    const head = html.slice(0, headEnd)
+    const metaTags = [...head.matchAll(/<meta\s+[^>]*>/g)].map(match => match[0])
+    const metaContent = (attribute: 'name' | 'property', key: string) => {
+      const tag = metaTags.find(candidate => candidate.includes(`${attribute}="${key}"`))
+      return tag?.match(/content="([^"]*)"/)?.[1]
+    }
+
+    expect(metaContent('property', 'og:title')).toBe('2026 Appreciation')
+    expect(metaContent('property', 'og:description')).toBe('A note from Ifechukwu Ogidi for the people who made 2026 mean something.')
+    expect(metaContent('property', 'og:type')).toBe('website')
+    expect(metaContent('property', 'og:url')).toBe(new URL('/', origin).toString())
+    expect(metaContent('property', 'og:site_name')).toBe('2026 Appreciation')
+    expect(metaContent('property', 'og:locale')).toBe('en_US')
+    expect(metaContent('property', 'og:image')).toBe(expectedImage)
+    expect(metaContent('property', 'og:image:width')).toBe('1200')
+    expect(metaContent('property', 'og:image:height')).toBe('630')
+    expect(metaContent('property', 'og:image:type')).toBe('image/png')
+    expect(metaContent('property', 'og:image:alt')).toContain('Ifechukwu Ogidi')
+    expect(metaContent('name', 'twitter:card')).toBe('summary_large_image')
+    expect(metaContent('name', 'twitter:title')).toBe('2026 Appreciation')
+    expect(metaContent('name', 'twitter:image')).toBe(expectedImage)
+
+    // WhatsApp only reads tags in the first 300 KB of the HTML.
+    expect(html.slice(0, 300 * 1024)).toContain('property="og:image"')
+
+    const imageResponse = await fetch(expectedImage)
+    expect(imageResponse.status).toBe(200)
+    expect(imageResponse.headers.get('content-type')).toContain('image/png')
+    const imageBytes = new Uint8Array(await imageResponse.arrayBuffer())
+    const imageView = new DataView(imageBytes.buffer)
+    expect(imageBytes.byteLength).toBeLessThan(600_000)
+    expect(imageView.getUint32(16)).toBe(1200)
+    expect(imageView.getUint32(20)).toBe(630)
+
+    const adminLogin = await fetch(testUrl('/admin/login'))
+    expect(adminLogin.status).toBe(200)
+    const adminHtml = await adminLogin.text()
+    expect(adminHtml).not.toContain('property="og:')
+    expect(adminHtml).not.toContain('name="twitter:')
+  })
+
   it('opens only the authenticated recipient’s letter and keeps private content out of public output', async () => {
     const alpha = await openLetter(adminCookie, {
       name: 'Private Name Alpha',
@@ -534,6 +584,8 @@ describe('recipient appreciation experience', () => {
     expect(pageHtml).toContain('Private Name Alpha')
     expect(pageHtml).toContain('A private letter for Alpha only.')
     expect(pageHtml).not.toContain('Private Name Beta')
+    expect(pageHtml).not.toContain('property="og:')
+    expect(pageHtml).not.toContain('name="twitter:')
 
     // Landing page and public payloads never include private names, messages or codes.
     const landing = await fetch(testUrl('/'))

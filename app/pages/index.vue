@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OWNER_NAME } from '#shared/constants'
 import type { PublicBubblesPayload, PublicFeaturedPayload } from '#shared/types'
 import FloatingBubbles from '~/components/landing/FloatingBubbles.vue'
 import HeroSection from '~/components/landing/HeroSection.vue'
@@ -33,15 +34,36 @@ const bubbleSeed = useState<number>('landing-bubble-seed', () => Math.floor(Math
 const showBubbles = computed(() => bubbles.value.enabled && bubbles.value.bubbles.length > 0)
 const showCards = computed(() => featured.value.cardsEnabled && featured.value.replies.length > 0)
 
+const requestUrl = useRequestURL()
+const canonicalUrl = new URL('/', requestUrl.origin).toString()
+const shareImageUrl = new URL('/og-image.png', requestUrl.origin).toString()
+const shareTitle = '2026 Appreciation'
+const shareDescription = `A note from ${OWNER_NAME} for the people who made 2026 mean something.`
+const shareImageAlt = `2026 Appreciation — To the people who made 2026 special, a note from ${OWNER_NAME}.`
+
 useHead({
   title: 'A note for you',
 })
 
 useSeoMeta({
   description: 'A personal thank-you, written for the people who made 2026 mean something. Enter your access code to open your note.',
-  ogTitle: '2026 Appreciation',
-  ogDescription: 'Some people make a year mean something. This is a note for one of them.',
+  ogTitle: shareTitle,
+  ogDescription: shareDescription,
   ogType: 'website',
+  ogUrl: canonicalUrl,
+  ogSiteName: shareTitle,
+  ogLocale: 'en_US',
+  ogImage: shareImageUrl,
+  ...(requestUrl.protocol === 'https:' ? { ogImageSecureUrl: shareImageUrl } : {}),
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: 'image/png',
+  ogImageAlt: shareImageAlt,
+  twitterCard: 'summary_large_image',
+  twitterTitle: shareTitle,
+  twitterDescription: shareDescription,
+  twitterImage: shareImageUrl,
+  twitterImageAlt: shareImageAlt,
 })
 </script>
 
