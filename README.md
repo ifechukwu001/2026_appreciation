@@ -165,7 +165,7 @@ Schema lives in `server/database/schema.ts`; generated SQL migrations and Drizzl
 
 The initial migration (`server/database/migrations/0000_peaceful_doctor_strange.sql`) also seeds the default settings row and creates the `public_features_require_consent_insert` and `public_features_require_consent_update` triggers. **Keep those triggers when adding migrations**; generate new migrations for schema changes rather than editing or regenerating applied history.
 
-`@libsql/*` platform binaries are listed as `optionalDependencies` at the same version as the `libsql` package (`0.5.29` for `@libsql/client` `0.18.0`). This lets pnpm link the correct native package at the project root, and a small Nitro `compiled` hook in `nuxt.config.ts` copies it into the server output because libsql loads it with a dynamic `require` that Nitro's tracer cannot see. **If you upgrade `@libsql/client`, update the `@libsql/*` optional dependencies to the matching `libsql` version** and run `pnpm install`; do not remove the hook, or `pnpm start`/Vercel functions will fail to open the database.
+`@libsql/*` platform binaries are listed as `optionalDependencies` at the same version as the `libsql` package (`0.5.29` for `@libsql/client` `0.18.0`). This lets pnpm link the correct native package at the project root. A local Nuxt module (`modules/libsql-native.ts`) hooks Nitro through `nitro:init` and copies the binding into the server output because libsql loads it with a dynamic `require` that Nitro's tracer cannot see. It deliberately does **not** override `nitro.hooks.compiled` in `nuxt.config.ts`, because doing so replaces the Nitro preset's own `compiled` hook — including the Vercel preset hook that writes `.vercel/output/config.json` and the function `.vc-config.json`. **If you upgrade `@libsql/client`, update the `@libsql/*` optional dependencies to the matching `libsql` version** and run `pnpm install`; keep the module so `pnpm start` and Vercel functions can open the database.
 
 ```bash
 pnpm db:generate    # after editing schema.ts; review the generated SQL
@@ -195,7 +195,7 @@ The app targets Vercel/Node. It uses the native `@node-rs/argon2` package and No
    turso db tokens create appreciation-2026
    ```
 
-2. **Create and push the repository** to GitHub/GitLab, then import it in Vercel. Nuxt is detected automatically; use Node 22.x and keep the default install/build commands (`pnpm install`, `pnpm build`).
+2. **Create and push the repository** to GitHub/GitLab, then import it in Vercel. Nuxt is detected automatically; use Node 22.x and keep the default install/build commands (`pnpm install`, `pnpm build`). Do not override the Output Directory or framework preset: Nitro's Vercel preset writes the Build Output API files (`config.json`, functions and static assets) to `.vercel/output` during `pnpm build`.
 3. **Set environment variables** for Production (and Preview if desired):
    - `TURSO_DATABASE_URL` = the `libsql://…` URL from Turso
    - `TURSO_AUTH_TOKEN` = the token
@@ -240,7 +240,9 @@ Notes for production:
 ## Project structure
 
 ```text
-app/
+app/                           Nuxt 4 srcDir (all Vue application code)
+  app.vue                      Root component
+  error.vue                    Error page
   assets/css/main.css          design tokens, base styles, buttons, fields, bubbles
   components/
     AppModal.vue               accessible native <dialog> wrapper
@@ -274,8 +276,11 @@ shared/
   schemas.ts                   Zod schemas used by API, forms and scripts
   types/index.ts               shared DTO and payload types
   utils/                       access-code, initials, reply-status, dates, popover placement
-scripts/                       migrate, create-admin
+public/                        Static files served as-is (favicon, robots.txt)
+modules/                       Local Nuxt modules (libsql-native output copy)
+scripts/                       migrate, create-admin, production start
 tests/                         unit + built-server e2e tests
+nuxt.config.ts                 Nuxt/Nitro configuration (no Vercel output overrides)
 ```
 
 ## Design notes

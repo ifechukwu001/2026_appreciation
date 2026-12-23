@@ -45,3 +45,9 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Verify Vercel build output
+        run: |
+          VERCEL=1 pnpm build
+          test -f .vercel/output/config.json
+          test -f .vercel/output/functions/__fallback.func/.vc-config.json

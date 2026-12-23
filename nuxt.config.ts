@@ -1,45 +1,4 @@
-import { cpSync, mkdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
-
-/**
- * libsql loads its prebuilt native binding with a dynamic require, which
- * Nitro's output tracer cannot see. Resolve the binding installed for this
- * build machine, then copy it into the server output. The matching packages
- * are direct optionalDependencies so pnpm links the right one at the root.
- */
-function resolveLibsqlNativePackage(): { name: string, dir: string } | null {
-  const candidatesByPlatform: Record<string, Record<string, string[]>> = {
-    win32: { x64: ['@libsql/win32-x64-msvc'] },
-    darwin: {
-      x64: ['@libsql/darwin-x64'],
-      arm64: ['@libsql/darwin-arm64'],
-    },
-    linux: {
-      x64: ['@libsql/linux-x64-gnu', '@libsql/linux-x64-musl'],
-      arm64: ['@libsql/linux-arm64-gnu', '@libsql/linux-arm64-musl'],
-      arm: ['@libsql/linux-arm-gnueabihf', '@libsql/linux-arm-musleabihf'],
-    },
-  }
-
-  const candidates = candidatesByPlatform[process.platform]?.[process.arch] ?? []
-  const require = createRequire(import.meta.url)
-
-  for (const name of candidates) {
-    try {
-      const packageJsonPath = require.resolve(`${name}/package.json`)
-      return { name, dir: dirname(packageJsonPath) }
-    }
-    catch {
-      // Try the next libc/architecture candidate.
-    }
-  }
-
-  return null
-}
-
-const libsqlNativePackage = resolveLibsqlNativePackage()
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
@@ -108,21 +67,6 @@ export default defineNuxtConfig({
 
   nitro: {
     compressPublicAssets: true,
-    hooks: {
-      compiled(nitro) {
-        if (nitro.options.dev || !libsqlNativePackage) {
-          return
-        }
-        const targetDir = join(
-          nitro.options.output.serverDir,
-          'node_modules',
-          ...libsqlNativePackage.name.split('/'),
-        )
-        mkdirSync(targetDir, { recursive: true })
-        cpSync(libsqlNativePackage.dir, targetDir, { recursive: true, force: true })
-        console.log(`[nitro] Copied ${libsqlNativePackage.name} into the server output.`)
-      },
-    },
   },
 
   routeRules: {
